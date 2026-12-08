@@ -68,3 +68,15 @@ PYTHONPATH=src python -m unittest discover -s tests
 [Download supplementary material](supplementary/METIS_Supplement.pdf).
 
 Raw market data requires a separate license. The repository contains implementation and the paper recipe. Release validation is recorded in docs/validation.json.
+
+## Project website (gh_pages branch)
+
+The paper project page is served from `index.html` at the repository root, adapted from the provided Academic Project Website Template. All styles, scripts, figures, and PDFs are local assets; the page needs no build step.
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8765/. The page includes the camera-ready paper at `static/papers/METIS.pdf`, the released supplement, paper figures, an illustrative routing interaction, and a copyable BibTeX citation. The paper PDF was compiled from the local `cm_version/main.tex` sources; Figures 3 and 4 were exported from that compiled PDF.
+
+For a future GitHub Pages release, publish the `gh_pages` branch from `/ (root)`. `.nojekyll` allows the static assets to be served directly. The intended public URL is https://jefferhe.github.io/METIS/. Local preparation does not enable Pages or push the branch.

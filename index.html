@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="METIS learns when to look closely: a routed multi-granularity Transformer for daily stock ranking from minute-level market data. AAAI 2027.">
+  <meta name="keywords" content="METIS, stock ranking, high-frequency market data, Transformer, adaptive tokenization, AAAI 2027">
+  <meta name="theme-color" content="#6d439f">
+  <meta property="og:title" content="METIS | Adaptive Time Scales for Stock Ranking">
+  <meta property="og:description" content="A routed multi-granularity Transformer for stock ranking from high-frequency market data. AAAI 2027.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://jefferhe.github.io/METIS/static/images/method.png">
+  <title>METIS: A Routed Multi-Granularity Transformer for Stock Ranking</title>
+  <link rel="icon" href="./static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script defer src="./static/js/index.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#abstract">Skip to content</a>
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <div class="nav-inner">
+    <div class="navbar-brand">
+      <a class="navbar-item brand-mark" href="#top" aria-label="METIS home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>METIS</a>
+      <button class="navbar-burger" aria-label="Open menu" aria-expanded="false" aria-controls="main-navbar" data-target="main-navbar"><span></span><span></span><span></span></button>
+    </div>
+    <div id="main-navbar" class="navbar-menu"><div class="navbar-end">
+      <a class="navbar-item" href="#abstract">Abstract</a><a class="navbar-item" href="#method">Method</a><a class="navbar-item" href="#pipeline">Pipeline</a><a class="navbar-item" href="#results">Results</a><a class="navbar-item" href="#BibTeX">BibTeX</a>
+      <a class="navbar-item nav-code" href="https://github.com/jefferhe/METIS" target="_blank" rel="noopener noreferrer">Code <span aria-hidden="true">↗</span></a>
+    </div></div>
+  </div>
+</nav>
+<main id="top">
+<section class="hero publication-header">
+  <div class="hero-body"><div class="container is-max-desktop has-text-centered">
+    <p class="publication-kicker"><span class="venue-dot"></span> AAAI 2027</p>
+    <h1 class="publication-title"><span class="project-name">METIS</span><span class="paper-title">A Routed Multi-Granularity Transformer<br class="desktop-break"> for Stock Ranking from<br class="desktop-break"> High-Frequency Market Data</span></h1>
+    <div class="publication-authors">
+      <span class="author-block">Xiangyi He<sup>1</sup></span><span class="author-block">Yixi Zhou<sup>1,2,†</sup></span><span class="author-block">Ziping Zhao<sup>1</sup></span><span class="author-block">Qiao Yang<sup>1,†</sup></span>
+    </div>
+    <div class="publication-affiliations"><span class="affiliation-block"><sup>1</sup> ShanghaiTech University</span><span class="affiliation-block"><sup>2</sup> Hong Kong Baptist University</span></div>
+    <div class="publication-notes">† Corresponding authors: <a href="mailto:yxzhou@comp.hkbu.edu.hk">Yixi Zhou</a> and <a href="mailto:yangqiao@shanghaitech.edu.cn">Qiao Yang</a></div>
+    <div class="publication-links">
+      <a href="./static/papers/METIS.pdf" class="button is-rounded paper-button" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span><span class="button-tag">PDF</span></a>
+      <a href="https://github.com/jefferhe/METIS" class="button is-rounded" target="_blank" rel="noopener noreferrer"><span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a>
+      <a href="./static/papers/METIS_Supplement.pdf" class="button is-rounded" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-book-open"></i></span><span>Supplement</span></a>
+    </div>
+    <p class="hero-summary">Learn <strong>when to look closely.</strong><br>METIS adapts temporal resolution to the market state,<br class="desktop-break"> turning minute-level observations into daily stock rankings.</p>
+  </div></div>
+</section>
+
+<section class="teaser" aria-labelledby="teaser-title"><div class="container is-max-desktop">
+  <div class="routing-demo">
+    <div class="demo-heading"><div><p class="eyebrow">THE IDEA IN ONE MINUTE</p><h2 id="teaser-title">One region. Different resolutions.</h2></div><span class="demo-badge">60-minute routing region</span></div>
+    <p class="demo-intro">A market-state router selects two patch experts, then fuses their outputs on the finest selected grid.</p>
+    <div class="demo-controls" role="group" aria-label="Illustrative expert selections">
+      <button class="demo-option is-active" type="button" data-scales="5,15" aria-pressed="true">5 + 15 min <span>Fine grid</span></button>
+      <button class="demo-option" type="button" data-scales="15,60" aria-pressed="false">15 + 60 min <span>Coarse grid</span></button>
+    </div>
+    <div class="demo-flow">
+      <div class="expert-stack" aria-label="Candidate patch experts">
+        <div class="expert-row selected" data-scale="5"><span class="expert-label">5 min</span><div class="patch-track scale-5" aria-hidden="true"></div><span class="expert-status">Selected</span></div>
+        <div class="expert-row selected" data-scale="15"><span class="expert-label">15 min</span><div class="patch-track scale-15" aria-hidden="true"></div><span class="expert-status">Selected</span></div>
+        <div class="expert-row" data-scale="30"><span class="expert-label">30 min</span><div class="patch-track scale-30" aria-hidden="true"></div><span class="expert-status">Inactive</span></div>
+        <div class="expert-row" data-scale="60"><span class="expert-label">60 min</span><div class="patch-track scale-60" aria-hidden="true"></div><span class="expert-status">Inactive</span></div>
+      </div>
+      <div class="fusion-arrow" aria-hidden="true"><span>Align + fuse</span><span>⟶</span></div>
+      <div class="token-output" aria-live="polite" aria-atomic="true"><p class="output-label">Native token sequence</p><div class="output-tokens" id="output-tokens" aria-hidden="true"></div><p class="output-count"><strong id="token-count">12</strong> tokens</p><p id="output-caption">5-minute native grid</p></div>
+    </div>
+    <p class="demo-footnote">Illustrative selections from the method. Actual expert choices depend on each region’s multivariate market state.</p>
+  </div>
+  <div class="headline-metrics" aria-label="Main results on CSI 1000">
+    <div><span class="metric-value">0.1145</span><span class="metric-label">RankIC</span></div><div><span class="metric-value">2.2163</span><span class="metric-label">RankICIR</span></div><div><span class="metric-value">1.6837</span><span class="metric-label">Annual portfolio IR</span></div>
+  </div>
+  <p class="metrics-note">CSI 1000 · January 2024 – June 2026 · Common buffered Top-50 protocol</p>
+</div></section>
+
+<section class="section" id="abstract"><div class="container is-max-desktop">
+  <div class="section-heading"><p class="eyebrow">OVERVIEW</p><h2 class="title is-3">Abstract</h2></div>
+  <div class="abstract-text content">
+    <p>Ranking stocks daily from high frequency market data is difficult because intraday activity unfolds across uneven time scales, while prices, trades, and order book depth must be read together to capture the market state. Existing patch models fix a single temporal resolution across the entire history, and channel independent encoders overlook contemporaneous cross-variable structure.</p>
+    <p>We introduce METIS, a routed multi-granularity Transformer that builds input dependent tokenizations directly from minute level stock series. METIS splits the lookback window into non-overlapping regions inside each trading session and uses a market state router to activate a sparse subset of granularity experts per region. Each selected expert embeds all market variables jointly at its own temporal scale. METIS then aligns active expert outputs onto the finest selected grid and combines them with clean routing affinities to form a variable length token sequence for the Transformer encoder. A detached load controller regulates expert usage through selection biases without altering the clean fusion weights of chosen experts or adding an auxiliary loss.</p>
+    <p>The backbone is first pretrained with masked multivariate reconstruction and then finetuned for daily cross-sectional stock ranking. On CSI 1000, METIS outperforms statistical, machine learning, deep learning, and fixed patch baselines in RankIC, RankICIR, and portfolio information ratio. Routing and probe analyses show that the router allocates finer scales to dispersed intraday activity and that reconstruction pretraining transfers effectively to stock ranking.</p>
+  </div>
+</div></section>
+
+<section class="section method-section" id="method"><div class="container is-max-desktop">
+  <div class="section-heading"><p class="eyebrow">METHOD</p><h2 class="title is-3">Let the market choose the time scale.</h2><p>Adaptive tokenization connects intraday market structure to cross-sectional stock ranking.</p></div>
+  <figure class="figure-panel method-figure"><a href="./static/images/method.svg" target="_blank" rel="noopener" aria-label="Open full-size METIS architecture"><img src="./static/images/method.svg" width="959" height="444" loading="lazy" alt="METIS architecture: 1,200 minutes of 27 market variables enter a mixture of granularity experts, followed by a temporal Transformer and stock scoring head. Masked reconstruction pretraining transfers to ranking fine-tuning."></a><figcaption><strong>METIS at a glance.</strong> Top-2 routing activates experts at 5, 15, 30, or 60 minutes. Joint embeddings align to a native grid before temporal encoding and daily ranking. <span class="figure-hint">Click the figure to enlarge ↗</span></figcaption></figure>
+  <div class="feature-grid">
+    <article class="feature-card"><div class="feature-icon"><i class="fas fa-layer-group"></i></div><h3 class="title is-5">State-aware resolution</h3><p>Each 60-minute region selects two temporal scales from its price, trade, and order-book state. Routing respects trading-session boundaries.</p></article>
+    <article class="feature-card"><div class="feature-icon accent-amber"><i class="fas fa-project-diagram"></i></div><h3 class="title is-5">Joint market embeddings</h3><p>Every active expert embeds all 27 variables together. Native alignment combines scales into a variable-length token sequence.</p></article>
+    <article class="feature-card"><div class="feature-icon accent-rose"><i class="fas fa-balance-scale"></i></div><h3 class="title is-5">Clean affinity fusion</h3><p>A detached controller balances expert selection. Clean routing affinities determine fusion weights, with no auxiliary balancing loss.</p></article>
+  </div>
+</div></section>
+
+<section class="section" id="pipeline"><div class="container is-max-desktop">
+  <div class="section-heading"><p class="eyebrow">TRAINING PIPELINE</p><h2 class="title is-3">From market observations to daily rankings.</h2></div>
+  <div class="timeline">
+    <article class="timeline-step"><span class="step-index">01</span><div><span class="stage-label">OBSERVE</span><h3 class="title is-5">Read five days of market activity</h3><p>Use 1,200 one-minute records with 27 price, transaction, and five-level order-book variables per stock. Normalize inputs with training-set statistics.</p></div></article>
+    <article class="timeline-step"><span class="step-index">02</span><div><span class="stage-label">PRETRAIN</span><h3 class="title is-5">Reconstruct masked intraday spans</h3><p>Mask 40% of minute positions in contiguous spans. Train the router, patch experts, and Transformer together to reconstruct the missing multivariate observations.</p></div></article>
+    <article class="timeline-step"><span class="step-index">03</span><div><span class="stage-label">FINETUNE</span><h3 class="title is-5">Learn cross-sectional stock ordering</h3><p>Transfer the pretrained backbone to daily ranking. Learned-query pooling and a ranking head combine score calibration, rank correlation, and pairwise ordering objectives.</p></div></article>
+  </div>
+</div></section>
+
+<section class="section results-section" id="results"><div class="container is-max-desktop">
+  <div class="section-heading"><p class="eyebrow">EXPERIMENTS</p><h2 class="title is-3">Stronger rankings. Consistent portfolio gains.</h2><p>Out-of-sample evaluation on CSI 1000, January 2024 – June 2026.</p></div>
+  <div class="results-summary"><div><span class="result-number">70.89<span>%</span></span><h3>Cumulative excess return</h3><p>Relative to CSI 1000 under the shared buffered Top-50 portfolio protocol.</p></div><div><span class="result-number">599</span><h3>Daily ranking evaluations</h3><p>596,210 daily stock observations, with training and validation ending in 2023.</p></div><div><span class="result-number">14</span><h3>Models in the comparison</h3><p>Statistical, machine learning, deep learning, and patch-based architectures.</p></div></div>
+  <figure class="figure-panel portfolio-figure"><img src="./static/images/portfolio.svg" width="860" height="201" loading="lazy" alt="Portfolio performance curves comparing METIS with baselines and CSI 1000 from January 2024 through June 2026; METIS finishes with the highest cumulative relative return."><figcaption><strong>Portfolio performance.</strong> Left: cumulative net return. Right: cumulative relative return against CSI 1000. All models use the same buffered Top-50 portfolio rule and 1.5 bps commission per side.</figcaption></figure>
+  <div class="comparison-heading"><h3 class="title is-5">Main comparison</h3><span>Higher is better for all reported metrics</span></div>
+  <div class="table-scroll" role="region" aria-label="Selected baseline comparison" tabindex="0"><table class="comparison-table"><caption>Selected baselines from the paper’s main comparison</caption><thead><tr><th scope="col">Model</th><th scope="col">RankIC ↑</th><th scope="col">RankICIR ↑</th><th scope="col">Excess return ↑</th><th scope="col">Annual IR ↑</th></tr></thead><tbody>
+    <tr><th scope="row">XGBoost</th><td>0.0899</td><td>1.7085</td><td>20.75%</td><td>0.7036</td></tr>
+    <tr><th scope="row">Transformer</th><td>0.1034</td><td>1.9306</td><td>−8.37%</td><td>−0.3176</td></tr>
+    <tr><th scope="row">Pathformer</th><td>0.0982</td><td>1.8900</td><td>−5.76%</td><td>−0.2466</td></tr>
+    <tr><th scope="row">PatchTST</th><td>0.1115</td><td>2.0871</td><td>13.12%</td><td>0.2700</td></tr>
+    <tr class="ours"><th scope="row">METIS <span>Ours</span></th><td>0.1145</td><td>2.2163</td><td>70.89%</td><td>1.6837</td></tr>
+  </tbody></table></div>
+  <p class="table-note">RankICIR is unannualized. Excess return is cumulative relative return against CSI 1000; portfolio IR is annualized. The <a href="./static/papers/METIS.pdf#page=5" target="_blank" rel="noopener">paper’s Table 1</a> reports all 14 models and the complete metric set.</p>
+  <div class="analysis-grid">
+    <article class="analysis-card"><p class="eyebrow">ROUTING ANALYSIS</p><h3 class="title is-5">Resolution follows intraday activity</h3><figure><img src="./static/images/routing.svg" width="239" height="118" loading="lazy" alt="Routing analysis: fusion shares by market state, expert selection versus fusion share, and native token retention."><figcaption>The 5-minute fusion share rises from <strong>9.4% to 59.0%</strong> across activity-entropy quintiles. METIS averages <strong>9.52 tokens</strong> per region, versus 12 on a fixed 5-minute grid.</figcaption></figure></article>
+    <article class="analysis-card"><p class="eyebrow">REPRESENTATION TRANSFER</p><h3 class="title is-5">Pretrain broadly, specialize for ranking</h3><figure><img src="./static/images/representation.svg" width="239" height="111" loading="lazy" alt="Representation analysis: frozen probe RankIC improves after fine-tuning, early layers retain higher cross-stage similarity, and final-layer effective rank increases."><figcaption>Finetuning raises final-layer frozen-probe RankIC from <strong>0.0484 to 0.0716</strong>. Early layers retain pretrained structure while deeper layers adapt to stock ranking.</figcaption></figure></article>
+  </div>
+  <div class="result-callout"><span class="callout-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span><p><strong>Cost sensitivity.</strong> Adding 5 bps statutory sales stamp duty to brokerage commissions yields 40.88% cumulative excess return and 1.0554 annual IR for METIS in the reported test.</p></div>
+</div></section>
+
+<section class="section" id="BibTeX"><div class="container is-max-desktop">
+  <div class="section-heading-row"><div><p class="eyebrow">CITATION</p><h2 class="title is-3">BibTeX</h2></div><button class="button is-small is-rounded copy-bibtex-button" type="button" data-copy-target="bibtex-code"><span class="icon"><i class="far fa-copy"></i></span><span>Copy</span></button></div>
+  <pre><code id="bibtex-code">@inproceedings{he2027metis,
+  title     = {METIS: A Routed Multi-Granularity Transformer for Stock Ranking from High-Frequency Market Data},
+  author    = {He, Xiangyi and Zhou, Yixi and Zhao, Ziping and Yang, Qiao},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027},
+  url       = {https://github.com/jefferhe/METIS}
+}</code></pre><p class="copy-status" role="status" aria-live="polite"></p>
+</div></section>
+</main>
+<button id="scroll-top-button" class="scroll-top-button" type="button" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
+<footer class="footer"><div class="container is-max-desktop"><div class="footer-top"><a class="brand-mark" href="#top"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>METIS</a><div><a href="./static/papers/METIS.pdf" target="_blank" rel="noopener">Paper ↗</a><a href="https://github.com/jefferhe/METIS" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div><p>A Routed Multi-Granularity Transformer for Stock Ranking from High-Frequency Market Data</p><p class="footer-note">AAAI 2027 · ShanghaiTech University · Hong Kong Baptist University</p></div></footer>
+</body>
+</html>
