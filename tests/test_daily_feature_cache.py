@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bigalpha_fm.data.cache import CachedDailyFeatureBuilder
-from bigalpha_fm.data.normalization import Normalizer
+from metis.data.cache import CachedDailyFeatureBuilder
+from metis.data.normalization import Normalizer
 
 
 class _Transform:
@@ -73,7 +73,7 @@ class _RawBuilder:
 
 def test_daily_feature_cache_builds_once_and_assembles_lookback_window():
     raw = _RawBuilder()
-    with tempfile.TemporaryDirectory(prefix="chronoalpha-daily-cache-") as directory:
+    with tempfile.TemporaryDirectory(prefix="metis-daily-cache-") as directory:
         cache = CachedDailyFeatureBuilder(raw, directory, write=True, month_workers=1)
         signal_day = raw.trading_days[1]
         cache.prebuild({"train": [signal_day]})
@@ -96,7 +96,7 @@ def test_daily_feature_cache_builds_once_and_assembles_lookback_window():
 
 def test_daily_feature_cache_rejects_manifest_mismatch():
     raw = _RawBuilder()
-    with tempfile.TemporaryDirectory(prefix="chronoalpha-manifest-") as directory:
+    with tempfile.TemporaryDirectory(prefix="metis-manifest-") as directory:
         CachedDailyFeatureBuilder(raw, directory, write=True)
         raw.normalizers["bar1m"] = Normalizer(
             mean=np.ones(2, dtype=np.float32),
@@ -119,7 +119,7 @@ def test_daily_feature_cache_builds_months_in_parallel():
         pd.Timestamp("2020-02-04"),
     ]
     raw.labels["day"] = raw.trading_days[2]
-    with tempfile.TemporaryDirectory(prefix="chronoalpha-parallel-cache-") as directory:
+    with tempfile.TemporaryDirectory(prefix="metis-parallel-cache-") as directory:
         cache = CachedDailyFeatureBuilder(raw, directory, write=True, month_workers=2)
         cache.prebuild({"train": [raw.trading_days[2]]})
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from bigalpha_fm.models.chronoalpha import ARCHITECTURE, ChronoAlphaModel
+from metis.models.metis import ARCHITECTURE, METIS
 
 
 def tiny_config(bucket_size: int = 1) -> dict:
@@ -20,7 +20,7 @@ def tiny_config(bucket_size: int = 1) -> dict:
                 "session_lengths": [120, 120],
             }
         },
-        "chronoalpha": {
+        "metis": {
             "router_atom_len": 5,
             "routing_region_len": 60,
             "patch_lens": [5, 15, 30, 60],
@@ -78,7 +78,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
         torch.manual_seed(7)
 
     def test_region_partition_is_session_safe(self) -> None:
-        model = ChronoAlphaModel(tiny_config(), n_features=3)
+        model = METIS(tiny_config(), n_features=3)
         timeline = torch.arange(240, dtype=torch.float32).view(1, 240, 1).expand(-1, -1, 3)
         regions = model.regionize(timeline)
         self.assertEqual(regions.shape, (1, 4, 60, 3))
@@ -99,7 +99,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
             )
 
     def test_ancestor_alignment_uses_selected_finest_grid(self) -> None:
-        model = ChronoAlphaModel(tiny_config(), n_features=3)
+        model = METIS(tiny_config(), n_features=3)
         model.experts = nn.ModuleList(
             [DeterministicExpert(length, model.d_model) for length in model.patch_lens]
         )
@@ -130,7 +130,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
         torch.testing.assert_close(lengths[0, :4], torch.full((4,), 15))
 
     def test_mixed_lengths_are_bucketed_without_fixed_grid_attention(self) -> None:
-        model = ChronoAlphaModel(tiny_config(bucket_size=1), n_features=3).eval()
+        model = METIS(tiny_config(bucket_size=1), n_features=3).eval()
         regions = torch.randn(2, model.n_regions, 60, 3)
         observed = torch.ones(2, model.n_regions, 60, dtype=torch.bool)
         selected = torch.zeros(2, model.n_regions, 4, dtype=torch.bool)
@@ -171,7 +171,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
         self.assertEqual(padded_pairs.item(), 2 * 48**2)
 
     def test_bias_selects_but_clean_affinity_fuses(self) -> None:
-        model = ChronoAlphaModel(tiny_config(), n_features=3)
+        model = METIS(tiny_config(), n_features=3)
         clean_logits = torch.tensor([[[4.0, 3.0, 2.0, 1.0]]])
         model.expert_bias.copy_(torch.tensor([-2.0, -2.0, 2.0, 2.0]))
         clean, calibrated, _, selected, weights, _, _ = model._route(clean_logits)
@@ -182,8 +182,8 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
 
     def test_router_prior_and_selection_ema_are_independent_buffers(self) -> None:
         config = tiny_config()
-        config["chronoalpha"]["expert_prior"] = [0.15, 0.40, 0.30, 0.15]
-        model = ChronoAlphaModel(config, n_features=3)
+        config["metis"]["expert_prior"] = [0.15, 0.40, 0.30, 0.15]
+        model = METIS(config, n_features=3)
         torch.testing.assert_close(
             model.expert_prior,
             torch.tensor([0.15, 0.40, 0.30, 0.15]),
@@ -195,7 +195,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
         torch.testing.assert_close(model.selection_ema, expected_ema)
 
     def test_pretraining_ranking_and_checkpoint_round_trip(self) -> None:
-        model = ChronoAlphaModel(tiny_config(), n_features=3).train()
+        model = METIS(tiny_config(), n_features=3).train()
         x = torch.randn(3, 240, 3)
         loss, routing = model.masked_reconstruction_loss(x, mask_ratio=0.25)
         self.assertTrue(bool(torch.isfinite(loss)))
@@ -220,7 +220,7 @@ class NativeDynamicTokenizationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="metis-native-") as directory:
             path = Path(directory) / "checkpoint.pt"
             torch.save({"architecture": ARCHITECTURE, "model_state": model.state_dict()}, path)
-            restored = ChronoAlphaModel(tiny_config(), n_features=3)
+            restored = METIS(tiny_config(), n_features=3)
             payload = torch.load(path, map_location="cpu", weights_only=False)
             self.assertEqual(payload["architecture"], ARCHITECTURE)
             restored.load_state_dict(payload["model_state"], strict=True)

@@ -363,13 +363,13 @@ class RoutingState:
     fixed_grid_attention_pairs: torch.Tensor
 
 
-class ChronoAlphaModel(nn.Module):
+class METIS(nn.Module):
     """Metis native-grid Top-2 routing and joint multivariate encoding."""
 
     def __init__(self, config: dict, n_features: int):
         super().__init__()
         model_cfg = config["model"]
-        chrono_cfg = config["chronoalpha"]
+        metis_cfg = config["metis"]
         freq_cfg = config["frequency"]["bar1m"]
 
         self.n_features = int(n_features)
@@ -381,15 +381,15 @@ class ChronoAlphaModel(nn.Module):
         self.session_lengths = tuple(
             int(value) for value in freq_cfg.get("session_lengths", [self.bars_per_day])
         )
-        self.router_atom_len = int(chrono_cfg.get("router_atom_len", 5))
+        self.router_atom_len = int(metis_cfg.get("router_atom_len", 5))
         self.alignment_grid_len = self.router_atom_len
         self.base_patch_len = self.router_atom_len
-        self.routing_region_len = int(chrono_cfg.get("routing_region_len", 60))
+        self.routing_region_len = int(metis_cfg.get("routing_region_len", 60))
         self.patch_lens = tuple(
-            int(value) for value in chrono_cfg.get("patch_lens", [5, 15, 30, 60])
+            int(value) for value in metis_cfg.get("patch_lens", [5, 15, 30, 60])
         )
-        self.n_experts = int(chrono_cfg.get("n_routed_experts", len(self.patch_lens)))
-        self.top_k = int(chrono_cfg.get("top_k", 2))
+        self.n_experts = int(metis_cfg.get("n_routed_experts", len(self.patch_lens)))
+        self.top_k = int(metis_cfg.get("top_k", 2))
         self.base_tokens_per_day = self.bars_per_day // self.router_atom_len
         self.n_sessions = self.lookback_days * len(self.session_lengths)
         self.session_len = self.session_lengths[0]
@@ -399,29 +399,29 @@ class ChronoAlphaModel(nn.Module):
         self.max_tokens_per_region = self.routing_region_len // min(self.patch_lens)
         self.max_dynamic_tokens = self.n_regions * self.max_tokens_per_region
         self.n_dynamic_tokens = self.max_dynamic_tokens
-        self.attention_bucket_size = int(chrono_cfg.get("attention_bucket_size", 64))
+        self.attention_bucket_size = int(metis_cfg.get("attention_bucket_size", 64))
         self.mask_span_lens = tuple(
-            int(value) for value in chrono_cfg.get("mask_span_lens", self.patch_lens)
+            int(value) for value in metis_cfg.get("mask_span_lens", self.patch_lens)
         )
-        self.routing_temperature = float(chrono_cfg.get("routing_temperature", 1.0))
-        joint_embedding = chrono_cfg.get("joint_multivariate_embedding", True)
+        self.routing_temperature = float(metis_cfg.get("routing_temperature", 1.0))
+        joint_embedding = metis_cfg.get("joint_multivariate_embedding", True)
         if not isinstance(joint_embedding, bool):
             raise ValueError("joint_multivariate_embedding must be boolean")
         self.joint_multivariate_embedding = joint_embedding
         self.balance_mode = str(
-            chrono_cfg.get("balance_mode", "count_bias")
+            metis_cfg.get("balance_mode", "count_bias")
         ).lower()
-        self.aux_balance_weight = float(chrono_cfg.get("aux_balance_weight", 0.01))
-        self.bias_update_speed = float(chrono_cfg.get("bias_update_speed", 0.01))
+        self.aux_balance_weight = float(metis_cfg.get("aux_balance_weight", 0.01))
+        self.bias_update_speed = float(metis_cfg.get("bias_update_speed", 0.01))
         self.selection_ema_decay = float(
-            chrono_cfg.get("selection_ema_decay", 0.50)
+            metis_cfg.get("selection_ema_decay", 0.50)
         )
-        self.bias_clip = float(chrono_cfg.get("bias_clip", 0.50))
+        self.bias_clip = float(metis_cfg.get("bias_clip", 0.50))
         self.minimum_selection_share = float(
-            chrono_cfg.get("minimum_selection_share", 0.10)
+            metis_cfg.get("minimum_selection_share", 0.10)
         )
         self.maximum_selection_share = float(
-            chrono_cfg.get("maximum_selection_share", 0.45)
+            metis_cfg.get("maximum_selection_share", 0.45)
         )
 
         if self.seq_len != self.lookback_days * self.bars_per_day:
@@ -489,9 +489,9 @@ class ChronoAlphaModel(nn.Module):
 
         dropout = float(model_cfg.get("dropout", 0.1))
         dim_ff = int(model_cfg["dim_ff"])
-        expert_hidden = int(chrono_cfg.get("expert_hidden", max(self.d_model, dim_ff // 2)))
-        rope_base = float(chrono_cfg.get("rope_base", 10000.0))
-        router_dim_ff = int(chrono_cfg.get("router_dim_ff", self.d_model * 2))
+        expert_hidden = int(metis_cfg.get("expert_hidden", max(self.d_model, dim_ff // 2)))
+        rope_base = float(metis_cfg.get("rope_base", 10000.0))
+        router_dim_ff = int(metis_cfg.get("router_dim_ff", self.d_model * 2))
 
         self.router = RegionMarketRouter(
             self.routing_region_len,
@@ -559,7 +559,7 @@ class ChronoAlphaModel(nn.Module):
             self.register_buffer(name, value, persistent=False)
 
         expert_prior = torch.tensor(
-            chrono_cfg.get("expert_prior", [1.0 / self.n_experts] * self.n_experts),
+            metis_cfg.get("expert_prior", [1.0 / self.n_experts] * self.n_experts),
             dtype=torch.float32,
         )
         if expert_prior.shape != (self.n_experts,):
@@ -1210,6 +1210,6 @@ class ChronoAlphaModel(nn.Module):
 __all__ = [
     "ARCHITECTURE",
     "BALANCE_MODES",
-    "ChronoAlphaModel",
+    "METIS",
     "RoutingState",
 ]

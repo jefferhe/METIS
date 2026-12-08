@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bigalpha_fm.data.features import FeatureTransform
-from bigalpha_fm.data.io import dataset_for_table
+from metis.data.features import FeatureTransform
+from metis.data.io import dataset_for_table
 
 
 @dataclass

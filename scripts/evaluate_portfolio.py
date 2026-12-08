@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 import pandas as pd
 import yaml
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evaluation.portfolio import prepare_market, simulate_compliant, portfolio_metrics
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from metis.evaluation.portfolio import prepare_market, simulate_compliant, portfolio_metrics
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

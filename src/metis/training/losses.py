@@ -315,7 +315,7 @@ def quantile_weighted_pairwise_rank_loss(
     return (pair_weights * losses).sum() / pair_weights.sum().clamp_min(1e-12)
 
 
-class ChronoAlphaRankingLoss(nn.Module):
+class METISRankingLoss(nn.Module):
     """Non-negative date-wise ranking objective with constrained weights."""
 
     def __init__(

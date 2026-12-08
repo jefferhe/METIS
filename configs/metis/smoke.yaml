@@ -37,7 +37,7 @@ frequency:
     session_starts: ['09:31', '13:01']
     session_lengths: [120, 120]
 
-chronoalpha:
+metis:
   router_atom_len: 5
   routing_region_len: 60
   attention_bucket_size: 8

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from bigalpha_fm.data.cache import CachedDailyFeatureBuilder
+from metis.data.cache import CachedDailyFeatureBuilder
 
 
 def maybe_enable_cache(config: dict, raw_builder, output_dir, split_days: dict):

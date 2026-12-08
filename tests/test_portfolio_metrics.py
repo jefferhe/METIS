@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from bigalpha_fm.training.predict_dynamic_ci import (
+from metis.evaluation.diagnostics import (
     attach_realized_returns,
     compute_daily_metrics,
 )
@@ -37,7 +37,7 @@ def test_attach_realized_returns_uses_target_return_and_signal_date_weight():
     }
 
     with patch(
-        "bigalpha_fm.training.predict_dynamic_ci.load_daily_frame",
+        "metis.evaluation.diagnostics.load_daily_frame",
         return_value=realized,
     ):
         attached = attach_realized_returns(predictions, config)

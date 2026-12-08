@@ -5,7 +5,7 @@ import pandas as pd
 
 
 class FeatureTransform:
-    """Deterministic transforms for BigAlpha stock 1-minute bars."""
+    """Deterministic transforms for METIS stock 1-minute bars."""
 
     def __init__(self, config: dict):
         feature_cfg = config["features"]

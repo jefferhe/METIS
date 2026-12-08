@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
-from bigalpha_fm.data.features import FeatureTransform
-from bigalpha_fm.data.io import dataset_for_table, date_ts, load_daily_frame, read_table_filtered
-from bigalpha_fm.data.normalization import Normalizer
-from bigalpha_fm.training.score_processing import (
+from metis.data.features import FeatureTransform
+from metis.data.io import dataset_for_table, date_ts, load_daily_frame, read_table_filtered
+from metis.data.normalization import Normalizer
+from metis.training.score_processing import (
     platform_alignment_enabled,
     style_exposure_cols,
 )

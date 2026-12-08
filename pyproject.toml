@@ -3,8 +3,8 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bigalpha-fm"
-version = "0.1.0"
+name = "metis-stock-ranking"
+version = "0.2.0"
 description = "Metis native-grid routed multi-granularity Transformer for stock ranking."
 requires-python = ">=3.10"
 dependencies = [
@@ -22,3 +22,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]

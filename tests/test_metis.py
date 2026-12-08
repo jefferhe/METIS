@@ -5,9 +5,9 @@ from pathlib import Path
 
 import torch
 
-from bigalpha_fm.models.chronoalpha import ARCHITECTURE, ChronoAlphaModel
-from bigalpha_fm.training.losses import (
-    ChronoAlphaRankingLoss,
+from metis.models.metis import ARCHITECTURE, METIS
+from metis.training.losses import (
+    METISRankingLoss,
     SpearmanAlignedLoss,
     spearman_aligned_loss,
     stratified_pairwise_rank_loss,
@@ -24,7 +24,7 @@ def tiny_config() -> dict:
                 "session_lengths": [120],
             }
         },
-        "chronoalpha": {
+        "metis": {
             "router_atom_len": 5,
             "routing_region_len": 60,
             "patch_lens": [5, 15, 30, 60],
@@ -61,9 +61,9 @@ def tiny_config() -> dict:
     }
 
 
-def build_model() -> ChronoAlphaModel:
+def build_model() -> METIS:
     torch.manual_seed(13)
-    return ChronoAlphaModel(tiny_config(), n_features=3)
+    return METIS(tiny_config(), n_features=3)
 
 
 def test_joint_multivariate_resolution_shapes():
@@ -96,16 +96,16 @@ def test_joint_multivariate_resolution_shapes():
 def test_granularity_ablation_accepts_single_and_restricted_candidate_sets():
     for patch_lens, top_k in [([15], 1), ([5, 15, 30], 2)]:
         config = tiny_config()
-        chrono = config["chronoalpha"]
-        chrono["patch_lens"] = patch_lens
-        chrono["n_routed_experts"] = len(patch_lens)
-        chrono["top_k"] = top_k
-        chrono["expert_prior"] = [1.0 / len(patch_lens)] * len(patch_lens)
+        routing = config["metis"]
+        routing["patch_lens"] = patch_lens
+        routing["n_routed_experts"] = len(patch_lens)
+        routing["top_k"] = top_k
+        routing["expert_prior"] = [1.0 / len(patch_lens)] * len(patch_lens)
         if len(patch_lens) == 1:
-            chrono["minimum_selection_share"] = 0.0
-            chrono["maximum_selection_share"] = 1.0
+            routing["minimum_selection_share"] = 0.0
+            routing["maximum_selection_share"] = 1.0
 
-        model = ChronoAlphaModel(config, n_features=3).eval()
+        model = METIS(config, n_features=3).eval()
         prediction, routing = model(torch.randn(2, 240, 3), return_routing=True)
 
         assert model.patch_lens == tuple(patch_lens)
@@ -185,8 +185,8 @@ def test_top2_cardinality_is_fixed():
 
 def test_channel_independent_jme_ablation_preserves_model_interfaces():
     config = tiny_config()
-    config["chronoalpha"]["joint_multivariate_embedding"] = False
-    model = ChronoAlphaModel(config, n_features=3).eval()
+    config["metis"]["joint_multivariate_embedding"] = False
+    model = METIS(config, n_features=3).eval()
     x = torch.randn(2, 240, 3)
 
     prediction, routing = model(x, return_routing=True)
@@ -240,7 +240,7 @@ def test_pretraining_starts_with_sparse_routing_and_no_dense_warmup():
     loss, routing = model.masked_reconstruction_loss(x, 0.3)
     loss.backward()
 
-    assert tiny_config()["chronoalpha"]["dense_warmup_epochs"] == 0
+    assert tiny_config()["metis"]["dense_warmup_epochs"] == 0
     assert bool((routing.selected.sum(dim=-1) == 2).all())
     gate_grad = model.router.logit_head[-1].weight.grad
     assert gate_grad is not None and gate_grad.abs().sum() > 0
@@ -310,9 +310,9 @@ def test_count_balance_respects_bias_clip_after_repeated_updates():
 
 def test_selection_share_ceiling_cannot_exceed_top2_natural_maximum():
     config = tiny_config()
-    config["chronoalpha"]["maximum_selection_share"] = 0.51
+    config["metis"]["maximum_selection_share"] = 0.51
     try:
-        ChronoAlphaModel(config, n_features=3)
+        METIS(config, n_features=3)
     except ValueError as error:
         assert "1 / top_k" in str(error)
     else:
@@ -324,23 +324,23 @@ def test_balance_mode_selects_count_statistic_only():
     gate_mass = torch.tensor([4.0, 3.0, 1.0, 0.0])
 
     config = tiny_config()
-    config["chronoalpha"]["balance_mode"] = "count_bias"
-    count_based = ChronoAlphaModel(config, n_features=3)
+    config["metis"]["balance_mode"] = "count_bias"
+    count_based = METIS(config, n_features=3)
     torch.testing.assert_close(
         count_based.select_balance_load(counts, gate_mass),
         counts,
     )
 
-    config["chronoalpha"]["balance_mode"] = "none"
-    unbalanced = ChronoAlphaModel(config, n_features=3)
+    config["metis"]["balance_mode"] = "none"
+    unbalanced = METIS(config, n_features=3)
     assert unbalanced.select_balance_load(counts, gate_mass) is None
 
 
 def test_removed_legacy_balance_mode_is_rejected():
     config = tiny_config()
-    config["chronoalpha"]["balance_mode"] = "contribution_bias"
+    config["metis"]["balance_mode"] = "contribution_bias"
     try:
-        ChronoAlphaModel(config, n_features=3)
+        METIS(config, n_features=3)
     except ValueError as error:
         assert "balance_mode" in str(error)
     else:
@@ -349,8 +349,8 @@ def test_removed_legacy_balance_mode_is_rejected():
 
 def test_auxiliary_load_loss_uses_global_assignments_and_trains_router_scores():
     config = tiny_config()
-    config["chronoalpha"]["balance_mode"] = "auxiliary_loss"
-    model = ChronoAlphaModel(config, n_features=3)
+    config["metis"]["balance_mode"] = "auxiliary_loss"
+    model = METIS(config, n_features=3)
     logits = torch.tensor(
         [[[2.0, 0.0, -1.0, -2.0], [1.0, 0.5, 0.0, -0.5]]],
         requires_grad=True,
@@ -470,7 +470,7 @@ def test_vectorized_masks_reach_target_and_remain_session_safe():
 def test_checkpoint_round_trip_restores_metis_routing_state():
     model = build_model()
     model.update_load_balance(torch.tensor([8.0, 0.1, 0.7, 1.2]))
-    with tempfile.TemporaryDirectory(prefix="chronoalpha-checkpoint-") as directory:
+    with tempfile.TemporaryDirectory(prefix="metis-checkpoint-") as directory:
         path = Path(directory) / "checkpoint.pt"
         torch.save(
             {
@@ -510,8 +510,8 @@ def test_learnable_ranking_weights_receive_gradients_and_round_trip():
     assert set(before) == {"daily_z", "rank_corr", "pairwise"}
 
 
-def test_chronoalpha_rank_loss_is_nonnegative_and_weights_are_constrained():
-    loss_module = ChronoAlphaRankingLoss(
+def test_metis_rank_loss_is_nonnegative_and_weights_are_constrained():
+    loss_module = METISRankingLoss(
         learnable=True,
         initial_weights=(0.10, 0.50, 0.40),
         min_weight=0.05,
@@ -532,8 +532,8 @@ def test_chronoalpha_rank_loss_is_nonnegative_and_weights_are_constrained():
     assert loss_module.weight_logits.grad is not None
 
 
-def test_chronoalpha_eval_pair_sampling_is_deterministic():
-    loss_module = ChronoAlphaRankingLoss(
+def test_metis_eval_pair_sampling_is_deterministic():
+    loss_module = METISRankingLoss(
         learnable=False,
         pairwise_max_pairs=128,
     ).eval()

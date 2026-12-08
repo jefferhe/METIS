@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-# BigAlpha e2e bars: 3-level order book, integer prices, instrument_id.
+# METIS e2e bars: 3-level order book, integer prices, instrument_id.
 ID_COLS = ["date", "instrument_id"]
 PRICE_BASE_COLS = ["open", "high", "low", "close"]
 ASK_PRICE_COLS = [f"ask_price{i}" for i in range(1, 4)]

@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
-from bigalpha_fm.training.predict_dynamic_ci import compute_daily_metrics
-from bigalpha_fm.training.score_processing import (
+from metis.data.daily_patch_dataset import DailyPatchBuilder
+from metis.evaluation.diagnostics import compute_daily_metrics
+from metis.training.score_processing import (
     platform_score_numpy,
     platform_score_torch,
 )
@@ -103,7 +103,7 @@ def test_label_source_selects_exposure_raw_return_table():
     )
 
     with patch(
-        "bigalpha_fm.data.daily_patch_dataset.load_daily_frame",
+        "metis.data.daily_patch_dataset.load_daily_frame",
         return_value=frame,
     ) as mocked:
         labels = builder._load_labels(

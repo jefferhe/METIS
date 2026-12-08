@@ -1,4 +1,4 @@
-"""Build the versioned ChronoAlpha daily feature cache before launching DDP."""
+"""Build the versioned METIS daily feature cache before launching DDP."""
 
 from __future__ import annotations
 
@@ -6,15 +6,15 @@ import argparse
 import copy
 from pathlib import Path
 
-from bigalpha_fm.data.builder_cache import maybe_enable_cache
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
-from bigalpha_fm.data.features import FeatureTransform
-from bigalpha_fm.training.pretrain_chronoalpha import (
+from metis.data.builder_cache import maybe_enable_cache
+from metis.data.daily_patch_dataset import DailyPatchBuilder
+from metis.data.features import FeatureTransform
+from metis.training.pretrain_metis import (
     configure_torch_runtime,
     load_or_fit_normalizers,
 )
-from bigalpha_fm.utils.config import ensure_dir, load_config
-from bigalpha_fm.utils.seed import set_seed
+from metis.utils.config import ensure_dir, load_config
+from metis.utils.seed import set_seed
 
 
 def build_cache(config: dict, splits: list[str]) -> int:

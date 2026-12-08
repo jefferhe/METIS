@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
+from metis.data.daily_patch_dataset import DailyPatchBuilder
 
 
 class FakeTransform:

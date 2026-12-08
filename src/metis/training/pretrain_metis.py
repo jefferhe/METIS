@@ -1,4 +1,4 @@
-"""Two-stage ChronoAlpha reconstruction pretraining with DDP-safe balancing."""
+"""Two-stage METIS reconstruction pretraining with DDP-safe balancing."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from bigalpha_fm.data.builder_cache import maybe_enable_cache
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
-from bigalpha_fm.data.features import FeatureTransform
-from bigalpha_fm.data.normalization import Normalizer, fit_normalizer_for_frequency
-from bigalpha_fm.models.chronoalpha import ARCHITECTURE, ChronoAlphaModel
-from bigalpha_fm.training.distributed import (
+from metis.data.builder_cache import maybe_enable_cache
+from metis.data.daily_patch_dataset import DailyPatchBuilder
+from metis.data.features import FeatureTransform
+from metis.data.normalization import Normalizer, fit_normalizer_for_frequency
+from metis.models.metis import ARCHITECTURE, METIS
+from metis.training.distributed import (
     all_reduce_counts,
     barrier,
     cleanup_distributed,
@@ -29,8 +29,8 @@ from bigalpha_fm.training.distributed import (
     unwrap_model,
     wrap_ddp,
 )
-from bigalpha_fm.utils.config import ensure_dir, load_config
-from bigalpha_fm.utils.seed import set_seed
+from metis.utils.config import ensure_dir, load_config
+from metis.utils.seed import set_seed
 
 try:
     from tqdm.auto import tqdm
@@ -38,8 +38,8 @@ except Exception:
     tqdm = None
 
 
-class ChronoAlphaPretrainTask(nn.Module):
-    def __init__(self, model: ChronoAlphaModel, mask_ratio: float):
+class METISPretrainTask(nn.Module):
+    def __init__(self, model: METIS, mask_ratio: float):
         super().__init__()
         self.model = model
         self.mask_ratio = float(mask_ratio)
@@ -141,7 +141,7 @@ def load_or_fit_normalizers(config: dict, transform: FeatureTransform, output_di
         payload = json.loads(norm_path.read_text(encoding="utf-8"))
         return {key: Normalizer.from_json(value) for key, value in payload.items()}
 
-    from bigalpha_fm.data.io import date_ts
+    from metis.data.io import date_ts
 
     normalizers = {}
     for freq_key in config["frequency"]:
@@ -238,7 +238,7 @@ def pretrain(config: dict, dry_run: bool = False) -> int:
         return 0
 
     set_seed(seed + context.rank)
-    base = ChronoAlphaModel(config, transform.n_features).to(context.device)
+    base = METIS(config, transform.n_features).to(context.device)
     resume_checkpoint = config["training"].get("resume_checkpoint")
     resume_payload = None
     if resume_checkpoint:
@@ -256,7 +256,7 @@ def pretrain(config: dict, dry_run: bool = False) -> int:
                 f"{resume_payload.get('architecture')!r} != {ARCHITECTURE!r}"
             )
         base.load_state_dict(resume_payload["model_state"])
-    task = ChronoAlphaPretrainTask(base, float(config["training"]["mask_ratio"])).to(context.device)
+    task = METISPretrainTask(base, float(config["training"]["mask_ratio"])).to(context.device)
     task = wrap_ddp(task, context)
     optimizer = torch.optim.AdamW(
         task.parameters(),
@@ -283,10 +283,10 @@ def pretrain(config: dict, dry_run: bool = False) -> int:
     global_batch_size = int(config["training"].get("batch_size", 192))
     accumulate_day = bool(config["training"].get("accumulate_day", False))
     total_epochs = int(config["training"]["epochs"])
-    dense_warmup_epochs = int(config["chronoalpha"].get("dense_warmup_epochs", 0))
+    dense_warmup_epochs = int(config["metis"].get("dense_warmup_epochs", 0))
     if dense_warmup_epochs != 0:
         raise ValueError("dense_warmup_epochs must be 0 for fixed-prior sparse routing")
-    bias_update_speed = float(config["chronoalpha"].get("bias_update_speed", 0.01))
+    bias_update_speed = float(config["metis"].get("bias_update_speed", 0.01))
     day_block_size = int(config["training"].get("shuffle_day_block_size", 20))
     log_cfg = config.get("logging", {})
     progress_every_days = max(1, int(log_cfg.get("progress_every_days", 1)))

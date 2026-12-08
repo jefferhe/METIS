@@ -76,12 +76,11 @@ for the full comparison, ablations, routing controls, and cost sensitivity.
 .
 |-- README.md
 |-- assets/                         # README overview and result figures
-|-- src/bigalpha_fm/                 # Model, data processing, and training
+|-- src/metis/                 # Model, data, training, and evaluation
 |-- configs/
 |   |-- metis/                      # Pretraining, fine-tuning, and smoke configs
 |   `-- portfolio.yaml              # Paper portfolio protocol
 |-- scripts/                        # Cache, training, prediction, and evaluation
-|-- evaluation/                     # Portfolio simulator and metrics
 |-- tests/                          # Synthetic model and data-contract checks
 |-- docs/                           # Data interface, protocol, and validation
 `-- supplementary/
@@ -98,7 +97,7 @@ Use Python 3.10+ and a PyTorch installation suitable for your CUDA runtime.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -e ".[test]"
 ```
 
 ### Prepare Data
@@ -146,6 +145,7 @@ per side. Input columns and accounting conventions are documented in
 ## Tests
 
 ```bash
+python -m pytest -q
 PYTHONPATH=src python -m unittest discover -s tests
 ```
 
@@ -179,3 +179,24 @@ If you use METIS, please cite:
   url       = {https://github.com/jefferhe/METIS}
 }
 ```
+
+## Model API and archived checkpoints
+
+```python
+from metis.models import METIS
+from metis.utils.config import load_config
+
+config = load_config("configs/metis/finetune.yaml")
+model = METIS(config, n_features=27)
+```
+
+The state-dict tensor names and architecture identifier are preserved. Prediction
+accepts archived routing-config metadata without importing an older package. To
+write a separate checkpoint with the current schema:
+
+```bash
+python scripts/convert_checkpoint.py --input /path/to/archived.pt --output outputs/metis/converted.pt
+```
+
+See [architecture and source map](docs/architecture.md) and
+[training/evaluation commands](docs/training.md) before editing the implementation.

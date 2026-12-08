@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 
-CACHE_VERSION = "chronoalpha-daily-features-v2"
+CACHE_VERSION = "metis-daily-features-v2"
 
 
 class CachedDailyFeatureBuilder:

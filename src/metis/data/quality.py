@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
-from bigalpha_fm.data.io import read_table_filtered
+from metis.data.daily_patch_dataset import DailyPatchBuilder
+from metis.data.io import read_table_filtered
 
 
 @dataclass

@@ -7,8 +7,8 @@ import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
 
-from bigalpha_fm.models.chronoalpha import ChronoAlphaModel
-from bigalpha_fm.training.distributed import (
+from metis.models.metis import METIS
+from metis.training.distributed import (
     DistributedContext,
     all_reduce_counts,
     gather_cross_section,
@@ -17,8 +17,8 @@ from bigalpha_fm.training.distributed import (
     unwrap_model,
     wrap_ddp,
 )
-from bigalpha_fm.training.pretrain_chronoalpha import ChronoAlphaPretrainTask
-from tests.test_chronoalpha import tiny_config
+from metis.training.pretrain_metis import METISPretrainTask
+from tests.test_metis import tiny_config
 
 
 def _load_balance_worker(rank: int, world_size: int, init_file: str):
@@ -29,7 +29,7 @@ def _load_balance_worker(rank: int, world_size: int, init_file: str):
         init_method=f"file://{init_file}",
     )
     context = DistributedContext(rank, world_size, rank, torch.device("cpu"))
-    model = ChronoAlphaModel(tiny_config(), n_features=3)
+    model = METIS(tiny_config(), n_features=3)
     local_counts = torch.tensor([4.0, 0.0, 0.5, 0.5])
     global_counts = all_reduce_counts(local_counts, context)
     model.update_load_balance(global_counts)
@@ -49,7 +49,7 @@ def _load_balance_worker(rank: int, world_size: int, init_file: str):
 def test_ddp_global_selection_counts_keep_balance_buffers_synchronized():
     if not dist.is_available():
         return
-    handle, path = tempfile.mkstemp(prefix="chronoalpha-ddp-")
+    handle, path = tempfile.mkstemp(prefix="metis-ddp-")
     os.close(handle)
     os.unlink(path)
     try:
@@ -68,7 +68,7 @@ def _training_worker(rank: int, world_size: int, init_file: str):
     )
     context = DistributedContext(rank, world_size, rank, torch.device("cpu"))
     torch.manual_seed(31)
-    model = wrap_ddp(ChronoAlphaModel(tiny_config(), n_features=3), context)
+    model = wrap_ddp(METIS(tiny_config(), n_features=3), context)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
 
     torch.manual_seed(100)
@@ -108,7 +108,7 @@ def _training_worker(rank: int, world_size: int, init_file: str):
 def test_ddp_sparse_forward_differentiable_gather_and_backward():
     if not dist.is_available():
         return
-    handle, path = tempfile.mkstemp(prefix="chronoalpha-ddp-train-")
+    handle, path = tempfile.mkstemp(prefix="metis-ddp-train-")
     os.close(handle)
     os.unlink(path)
     try:
@@ -127,8 +127,8 @@ def _sparse_pretrain_worker(rank: int, world_size: int, init_file: str):
     )
     context = DistributedContext(rank, world_size, rank, torch.device("cpu"))
     torch.manual_seed(41)
-    base = ChronoAlphaModel(tiny_config(), n_features=3)
-    task = wrap_ddp(ChronoAlphaPretrainTask(base, mask_ratio=0.25), context)
+    base = METIS(tiny_config(), n_features=3)
+    task = wrap_ddp(METISPretrainTask(base, mask_ratio=0.25), context)
     optimizer = torch.optim.AdamW(task.parameters(), lr=1e-4)
     x = torch.randn(2, 240, 3)
 
@@ -165,7 +165,7 @@ def _sparse_pretrain_worker(rank: int, world_size: int, init_file: str):
 def test_ddp_sparse_pretraining_runs_consecutive_steps():
     if not dist.is_available():
         return
-    handle, path = tempfile.mkstemp(prefix="chronoalpha-ddp-sparse-")
+    handle, path = tempfile.mkstemp(prefix="metis-ddp-sparse-")
     os.close(handle)
     os.unlink(path)
     try:

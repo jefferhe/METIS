@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from bigalpha_fm.training.metrics import pearson_corr, rank_corr, icir
+from metis.training.metrics import pearson_corr, rank_corr, icir
 
 
 def main():

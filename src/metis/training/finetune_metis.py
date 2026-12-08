@@ -1,4 +1,4 @@
-"""Date-wise cross-sectional ChronoAlpha ranking fine-tuning."""
+"""Date-wise cross-sectional METIS ranking fine-tuning."""
 
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from bigalpha_fm.data.builder_cache import maybe_enable_cache
-from bigalpha_fm.data.daily_patch_dataset import DailyPatchBuilder
-from bigalpha_fm.data.features import FeatureTransform
-from bigalpha_fm.data.normalization import Normalizer
-from bigalpha_fm.models.chronoalpha import ARCHITECTURE, ChronoAlphaModel
-from bigalpha_fm.training.distributed import (
+from metis.data.builder_cache import maybe_enable_cache
+from metis.data.daily_patch_dataset import DailyPatchBuilder
+from metis.data.features import FeatureTransform
+from metis.data.normalization import Normalizer
+from metis.models.metis import ARCHITECTURE, METIS
+from metis.training.distributed import (
     all_reduce_counts,
     barrier,
     cleanup_distributed,
@@ -30,19 +30,19 @@ from bigalpha_fm.training.distributed import (
     unwrap_model,
     wrap_ddp,
 )
-from bigalpha_fm.training.losses import ChronoAlphaRankingLoss
-from bigalpha_fm.training.metrics import icir, pearson_corr, rank_corr
-from bigalpha_fm.training.pretrain_chronoalpha import (
+from metis.training.losses import METISRankingLoss
+from metis.training.metrics import icir, pearson_corr, rank_corr
+from metis.training.pretrain_metis import (
     amp_context,
     configure_torch_runtime,
 )
-from bigalpha_fm.training.score_processing import (
+from metis.training.score_processing import (
     platform_alignment_enabled,
     platform_score_kwargs,
     platform_score_torch,
 )
-from bigalpha_fm.utils.config import ensure_dir, load_config
-from bigalpha_fm.utils.seed import set_seed
+from metis.utils.config import ensure_dir, load_config
+from metis.utils.seed import set_seed
 
 try:
     from tqdm.auto import tqdm
@@ -93,7 +93,7 @@ def torch_load(path: Path):
         return torch.load(path, map_location="cpu")
 
 
-def ranking_loss(prediction, target, loss_module: ChronoAlphaRankingLoss) -> torch.Tensor:
+def ranking_loss(prediction, target, loss_module: METISRankingLoss) -> torch.Tensor:
     return loss_module(prediction, target)
 
 
@@ -198,7 +198,7 @@ def train(config: dict, dry_run: bool = False) -> int:
     is_resume = resume_checkpoint is not None
     checkpoint_payload = torch_load(checkpoint_path)
     if checkpoint_payload.get("architecture") != ARCHITECTURE:
-        raise ValueError("Fine-tuning requires a compatible ChronoAlpha checkpoint")
+        raise ValueError("Fine-tuning requires a compatible METIS checkpoint")
 
     transform = FeatureTransform(config)
     normalizers = load_normalizers(config, checkpoint_payload)
@@ -229,7 +229,7 @@ def train(config: dict, dry_run: bool = False) -> int:
         return 0
 
     set_seed(seed + context.rank)
-    base = ChronoAlphaModel(config, transform.n_features).to(context.device)
+    base = METIS(config, transform.n_features).to(context.device)
     if is_resume or initialize_from_pretrained:
         base.load_state_dict(checkpoint_payload["model_state"], strict=True)
     elif context.is_main:
@@ -242,7 +242,7 @@ def train(config: dict, dry_run: bool = False) -> int:
     initial_weights = tuple(
         float(value) for value in loss_cfg.get("initial_weights", [0.15, 0.55, 0.30])
     )
-    loss_module = ChronoAlphaRankingLoss(
+    loss_module = METISRankingLoss(
         learnable=bool(loss_cfg.get("learnable_loss_weights", True)),
         initial_weights=initial_weights,
         min_weight=float(loss_cfg.get("min_weight", 0.05)),
@@ -277,10 +277,10 @@ def train(config: dict, dry_run: bool = False) -> int:
     progress_every_days = max(1, int(log_cfg.get("progress_every_days", 5)))
     routing_every_days = max(1, int(log_cfg.get("routing_every_days", 25)))
     finetune_bias_update_speed = float(
-        config["chronoalpha"].get("finetune_bias_update_speed", 0.0)
+        config["metis"].get("finetune_bias_update_speed", 0.0)
     )
     if finetune_bias_update_speed < 0.0:
-        raise ValueError("chronoalpha.finetune_bias_update_speed must be non-negative")
+        raise ValueError("metis.finetune_bias_update_speed must be non-negative")
 
     scheduler = None
     if config["training"].get("scheduler") == "cosine_warm_restart":
