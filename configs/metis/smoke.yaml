@@ -1,0 +1,120 @@
+data_root: /path/to/e2edata
+output_dir: outputs/metis/smoke
+
+tables:
+  bar1m: bigalpha_2026_stock_bar1m
+  factorlib: bigalpha_2026_factorlib
+  exposure: bigalpha_2026_exposure
+  instruments: bigalpha_2026_instruments
+
+dates:
+  train_start: "2019-01-02"
+  train_end: "2019-01-31"
+  valid_start: "2019-02-01"
+  valid_end: "2019-02-28"
+  test_start: "2024-01-02"
+  test_end: "2024-01-31"
+
+universe:
+  max_instruments_per_day: 256
+  candidate_buffer_multiplier: 4
+
+data:
+  padding: true
+  min_real_bars: 1
+
+features:
+  price_cols: [open, high, low, close, bid_price1, bid_price2, bid_price3, bid_price4, bid_price5, ask_price1, ask_price2, ask_price3, ask_price4, ask_price5]
+  volume_cols: [deal_number, volume, amount, bid_volume1, bid_volume2, bid_volume3, bid_volume4, bid_volume5, ask_volume1, ask_volume2, ask_volume3, ask_volume4, ask_volume5]
+  num_order_cols: [bid_num_orders1, bid_num_orders2, bid_num_orders3, bid_num_orders4, bid_num_orders5, ask_num_orders1, ask_num_orders2, ask_num_orders3, ask_num_orders4, ask_num_orders5]
+  use_num_orders: false
+
+frequency:
+  bar1m:
+    lookback_days: 5
+    bars_per_day: 240
+    seq_len: 1200
+    session_starts: ['09:31', '13:01']
+    session_lengths: [120, 120]
+
+chronoalpha:
+  router_atom_len: 5
+  routing_region_len: 60
+  attention_bucket_size: 8
+  patch_lens: [5, 15, 30, 60]
+  n_routed_experts: 4
+  expert_hidden: 128
+  top_k: 2
+  rope_base: 10000.0
+  routing_temperature: 1.0
+  balance_mode: count_bias
+  bias_update_speed: 0.002
+  finetune_bias_update_speed: 0.002
+  selection_ema_decay: 0.50
+  bias_clip: 0.50
+  minimum_selection_share: 0.10
+  maximum_selection_share: 0.45
+  dense_warmup_epochs: 0
+  expert_prior: [0.25, 0.25, 0.25, 0.25]
+  mask_span_lens: [5, 15, 30, 60]
+
+label:
+  source: factorlib
+  column: daily_return
+  horizon_trading_days: 1
+  mode: exposure_residual_return
+
+residualization:
+  exposure_cols: auto
+  min_obs: 50
+  ridge: 0.000001
+
+normalization:
+  max_rows_per_frequency: 500000
+  batch_size: 100000
+
+model:
+  name: Metis
+  d_model: 96
+  nhead: 4
+  nlayers: 2
+  dim_ff: 256
+  dropout: 0.1
+
+training:
+  seed: 42
+  epochs: 2
+  lr: 0.0002
+  head_lr: 0.0002
+  router_lr: 0.0001
+  experts_lr: 0.0001
+  backbone_lr: 0.00005
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  loss: spearman_aligned
+  mask_ratio: 0.4
+  batch_size: 16
+  accumulate_day: false
+  max_valid_days: 5
+  validation_seed: 2026
+  device: cpu
+
+loss:
+  daily_z_weight: 0.2
+  rank_corr_weight: 0.5
+  pairwise_weight: 0.3
+  pairwise_max_pairs: 4096
+  pairwise_temperature: 0.05
+
+cache:
+  enabled: true
+  mode: daily_features
+  dir: outputs/metis/cache/smoke
+  prebuild: false
+  write: true
+  month_workers: 1
+  open_day_limit: 8
+
+logging:
+  progress_every_days: 1
+  use_tqdm: true
